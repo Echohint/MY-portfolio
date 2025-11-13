@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sukhdev - Software Developer</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Configure Tailwind & Custom Styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-dark': '#0d0221',
+                        'primary': '#ff00ff', // Neon Pink
+                        'secondary': '#00ffff', // Neon Cyan
+                        'slate': '#a0a0a0',
+                        'light-slate': '#e0e0e0',
+                        'white': '#ffffff',
+                    },
+                    fontFamily: {
+                        'sans': ['Orbitron', 'sans-serif'],
+                        'mono': ['"Fira Code"', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+    
+    <!-- Custom CSS -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Fira+Code:wght@400;500&display=swap');
+        
+        body {
+            background-color: #0d0221; /* bg-dark */
+            color: #a0a0a0; /* slate */
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Scanlines Overlay */
+        html::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(0,0,0,0) 50%, rgba(0,0,0,0.2) 50%), linear-gradient(90deg, rgba(255,0,255,0.03), rgba(0,255,255,0.03));
+            background-size: 100% 4px, 6px 100%;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        
+        /* Style for the 3D canvas */
+        #hero-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* Ensure content is above the canvas */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Smooth scroll for anchor links */
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 80px; /* FIX: Prevents navbar from hiding content on anchor link click */
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            animation: glitch 5s linear infinite;
+            text-shadow: 0 0 5px #ff00ff, 0 0 10px #ff00ff, 0 0 15px #00ffff, 0 0 20px #00ffff;
+        }
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 #00ffff, -0.05em 0 0 #ff00ff; }
+            14% { text-shadow: 0.05em 0 0 #00ffff, -0.05em 0 0 #ff00ff; }
+            15% { text-shadow: -0.05em 0 0 #00ffff, 0.05em 0 0 #ff00ff; }
+            49% { text-shadow: -0.05em 0 0 #00ffff, 0.05em 0 0 #ff00ff; }
+            50% { text-shadow: 0.05em 0 0 #00ffff, -0.05em 0 0 #ff00ff; }
+            99% { text-shadow: 0.05em 0 0 #00ffff, -0.05em 0 0 #ff00ff; }
+            100% { text-shadow: -0.05em 0 0 #00ffff, 0.05em 0 0 #ff00ff; }
+        }
+
+        /* Cyberpunk Borders & Buttons */
+        .cyber-border {
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 10px #00ffff, inset 0 0 10px #00ffff;
+            background: rgba(0, 255, 255, 0.05);
+        }
+        .cyber-border:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 20px #00ffff, inset 0 0 20px #00ffff;
+        }
+        .cyber-button {
+            border: 2px solid #ff00ff;
+            color: #ff00ff;
+            text-shadow: 0 0 5px #ff00ff;
+            background: rgba(255, 0, 255, 0.05);
+        }
+        .cyber-button:hover {
+            background: rgba(255, 0, 255, 0.2);
+            box-shadow: 0 0 20px #ff00ff, inset 0 0 10px #ff00ff;
+        }
+
+        /* Icon styling for hero */
+        .hero-icon {
+            display: inline-flex;
+            align-items: center;
+            font-size: 1rem;
+            color: #a0a0a0; /* slate */
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        .hero-icon svg {
+            margin-right: 0.5rem;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        .hero-icon:hover {
+            color: #ff00ff; /* primary */
+            transform: translateY(-2px);
+        }
+
+        /* AI Chat Modal Styles */
+        #ai-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 2, 33, 0.8); /* bg-dark with opacity */
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #ai-modal.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal-content {
+            background: #0d0221; /* bg-dark */
+            border: 2px solid #00ffff; /* secondary */
+            box-shadow: 0 0 20px #00ffff, inset 0 0 20px #00ffff;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-header {
+            padding: 1rem;
+            border-bottom: 2px solid #00ffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #ff00ff; /* primary */
+            font-size: 1.25rem;
+            text-shadow: 0 0 5px #ff00ff;
+        }
+        #modal-close-btn {
+            background: none;
+            border: none;
+            color: #a0a0a0; /* slate */
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        #modal-close-btn:hover {
+            color: #ff00ff;
+        }
+        .modal-body {
+            padding: 1rem;
+            overflow-y: auto;
+            flex-grow: 1;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .chat-bubble {
+            padding: 0.75rem 1rem;
+            max-width: 80%;
+            font-family: 'Fira Code', monospace;
+            border-radius: 4px; /* Slightly rounded corners for bubbles */
+        }
+        .chat-bubble.user {
+            background: rgba(255, 0, 255, 0.1); /* primary bg */
+            color: #e0e0e0; /* light-slate */
+            border: 1px solid #ff00ff;
+            align-self: flex-end;
+        }
+        .chat-bubble.ai {
+            background: rgba(0, 255, 255, 0.1); /* secondary bg */
+            color: #e0e0e0; /* light-slate */
+            border: 1px solid #00ffff;
+            align-self: flex-start;
+            white-space: pre-wrap; /* To respect newlines from the AI */
+        }
+        .modal-footer {
+            padding: 1rem;
+            border-top: 2px solid #00ffff;
+            display: flex;
+            gap: 1rem;
+        }
+        #ai-input {
+            flex-grow: 1;
+            background: rgba(0, 255, 255, 0.05);
+            border: 2px solid #00ffff;
+            color: #e0e0e0;
+            padding: 0.5rem 1rem;
+            font-family: 'Fira Code', monospace;
+        }
+        #ai-input:focus {
+            outline: none;
+            box-shadow: 0 0 10px #00ffff;
+        }
+        #ai-send-btn {
+            background: none;
+            border: 2px solid #ff00ff;
+            color: #ff00ff;
+            padding: 0.5rem 1rem;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        #ai-send-btn:hover {
+            background: rgba(255, 0, 255, 0.2);
+            box-shadow: 0 0 10px #ff00ff;
+        }
+        #ai-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body class="antialiased bg-bg-dark text-slate font-mono">
+
+    <!-- Header / Navbar -->
+    <header class="fixed top-0 left-0 w-full bg-bg-dark/80 backdrop-blur-sm shadow-md z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#hero" class="text-2xl font-bold text-primary font-sans glitch">
+                Sukhdev
+            </a>
+            <div class="hidden md:flex space-x-6 text-light-slate">
+                <a href="#projects" class="font-sans uppercase tracking-widest text-sm hover:text-primary transition-colors duration-300">Projects</a>
+                <a href="#skills" class="font-sans uppercase tracking-widest text-sm hover:text-primary transition-colors duration-300">Skills</a>
+                <a href="#achievements" class="font-sans uppercase tracking-widest text-sm hover:text-primary transition-colors duration-300">Achievements</a>
+                <a href="#ai-assistant" class="font-sans uppercase tracking-widest text-sm hover:text-primary transition-colors duration-300">✨ AI Assistant</a>
+                <a href="#contact" class="font-sans uppercase tracking-widest text-sm hover:text-primary transition-colors duration-300">Contact</a>
+            </div>
+            <!-- Mobile Menu Button (basic) -->
+            <div class="md:hidden">
+                <button id="mobile-menu-btn" class="text-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                    </svg>
+                </button>
+            </div>
+        </nav>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-bg-dark p-4">
+            <a href="#projects" class="block py-2 text-light-slate hover:text-primary">Projects</a>
+            <a href="#skills" class="block py-2 text-light-slate hover:text-primary">Skills</a>
+            <a href="#achievements" class="block py-2 text-light-slate hover:text-primary">Achievements</a>
+            <a href="#ai-assistant" class="block py-2 text-light-slate hover:text-primary">✨ AI Assistant</a>
+            <a href="#contact" class="block py-2 text-light-slate hover:text-primary">Contact</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- Section 1: Hero -->
+        <section id="hero" class="relative flex items-center justify-center min-h-screen text-center px-6">
+            <!-- 3D Background Canvas -->
+            <div id="hero-canvas"></div>
+
+            <!-- Hero Content -->
+            <div class="content-layer max-w-3xl">
+                <h1 class="text-5xl md:text-7xl font-bold text-white font-sans glitch mb-4">
+                    Sukhdev
+                </h1>
+                <h2 class="text-2xl md:text-3xl font-light text-secondary font-sans uppercase tracking-widest mb-6">
+                    Full-Stack Developer & Software Engineer
+                </h2>
+                <p class="max-w-2xl mx-auto text-lg text-slate mb-8">
+                    B.Tech ECE student at MNNIT Allahabad with a passion for building scalable web applications. 
+                    Experienced in the MERN stack and grounded in Data Structures & Algorithms.
+                </p>
+
+                <!-- New Contact & Social Links -->
+                <div class="flex flex-wrap justify-center gap-x-6 gap-y-4 mb-8">
+                    <a href="mailto:soniyatasukhdev@gmail.com" class="hero-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        soniyatasukhdev@gmail.com
+                    </a>
+                    <a href="tel:+917906621066" class="hero-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        +91-7906621066
+                    </a>
+                </div>
+                
+                <!-- Social Links -->
+                <div class="flex justify-center space-x-6">
+                    <!-- GitHub -->
+                    <a 
+                        href="https://github.com/Echohint"
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        class="text-3xl text-slate hover:text-primary transition-transform hover:-translate-y-1"
+                        aria-label="GitHub"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                    </a>
+                    <!-- LinkedIn -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                    </a>
+                    <!-- Email -->
+                    <a 
+                        href="mailto:soniyatasukhdev@gmail.com" 
+                        class="text-3xl text-slate hover:text-primary transition-transform hover:-translate-y-1"
+                        aria-label="Email"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Projects -->
+        <section id="projects" class="py-24 px-6 container mx-auto">
+            <h2 class="text-4xl font-bold text-center text-white font-sans uppercase tracking-widest mb-16">
+                My Projects
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                
+                <!-- Project 1: Psychocorp -->
+                <div class="cyber-border p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+                    <div>
+                        <img 
+                            src="https://placehold.co/800x500/0d0221/ff00ff?text=Psychocorp+Project" 
+                            alt="Psychocorp Project Screenshot" 
+                            class="mb-4 w-full" 
+                        />
+                        <h3 class="text-2xl font-bold text-primary font-sans mb-3">Psychocorp Doctor Appointment Website</h3>
+                        <p class="text-slate mb-4">Engineered a full-stack telehealth platform. Integrated the <strong class="text-white">ZegoCloud API</strong> for secure video consultations and the <strong class="text-white">Razorpay API</strong> for payment processing. Features a <strong class="text-white">Gemini AI</strong>-powered chatbot for real-time assistance.</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">React.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Node.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">MongoDB</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Gemini AI</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">ZegoCloud</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Razorpay</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-4 mt-auto pt-4">
+                        <a href="https://github.com/Echohint/Psychocorp-MERN" class="text-2xl text-slate hover:text-primary" aria-label="GitHub Repository"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></a>
+                        <a href="#" class="text-2xl text-slate hover:text-primary" aria-label="Live Demo"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+
+                <!-- Project 2: Food Factory -->
+                <div class="cyber-border p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+                    <div>
+                        <img 
+                            src="https://placehold.co/800x500/0d0221/ff00ff?text=Food+Factory+Project" 
+                            alt="Food Factory Project Screenshot" 
+                            class="mb-4 w-full" 
+                        />
+                        <h3 class="text-2xl font-bold text-primary font-sans mb-3">Food Factory Campus Food Ordering</h3>
+                        <p class="text-slate mb-4">Developed a MERN-stack food ordering app for MNNIT. Implemented <strong class="text-white">real-time order tracking</strong>, secure authentication, and a dynamic cart. Built a separate <strong class="text-white">admin dashboard</strong> for vendors to manage menus and orders.</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">React.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Node.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">MongoDB</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Express.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Tailwind</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-4 mt-auto pt-4">
+                        <a href="https://github.com/Echohint/Food-Factory-MERN" class="text-2xl text-slate hover:text-primary" aria-label="GitHub Repository"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></a>
+                        <a href="#" class="text-2xl text-slate hover:text-primary" aria-label="Live Demo"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+
+                <!-- Project 3: DevTrader Journal -->
+                <div class="cyber-border p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+                    <div>
+                        <img 
+                            src="https://placehold.co/800x500/0d0221/ff00ff?text=DevTrader+Journal" 
+                            alt="DevTrader Journal Project Screenshot" 
+                            class="mb-4 w-full" 
+                        />
+                        <h3 class="text-2xl font-bold text-primary font-sans mb-3">DevTrader Journal (SaaS)</h3>
+                        <p class="text-slate mb-4">A full-stack SaaS platform for stock traders. Built with <strong class="text-white">Next.js</strong>, it features <strong class="text-white">Clerk</strong> for authentication, <strong class="text-white">Stripe</strong> for monthly subscriptions, and <strong class="text-white">Prisma</strong> with MySQL for database management.</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Next.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">TypeScript</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Stripe</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Clerk Auth</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Prisma</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">MySQL</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-4 mt-auto pt-4">
+                        <a href="https://github.com/Echohint/Trading-Journal" class="text-2xl text-slate hover:text-primary" aria-label="GitHub Repository"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></a>
+                        <a href="#" class="text-2xl text-slate hover:text-primary" aria-label="Live Demo"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+
+                <!-- Project 4: AI Content Generator -->
+                <div class="cyber-border p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+                    <div>
+                        <img 
+                            src="https://placehold.co/800x500/0d0221/ff00ff?text=AI+Content+Generator" 
+                            alt="AI Content Generator Project Screenshot" 
+                            class="mb-4 w-full" 
+                        />
+                        <h3 class="text-2xl font-bold text-primary font-sans mb-3">AI Content Generator (SaaS)</h3>
+                        <p class="text-slate mb-4">A powerful <strong class="text-white">Next.js</strong> SaaS application that leverages Generative AI to create content. Includes <strong class="text-white">Stripe</strong> integration for metered, usage-based billing and <strong class="text-white">Prisma</strong> for user management.</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Next.js</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">TypeScript</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Gen AI API</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Stripe</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Prisma</span>
+                            <span class="bg-secondary/10 text-secondary text-xs font-mono px-3 py-1">Tailwind</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-4 mt-auto pt-4">
+                        <a href="https://github.com/Echohint/AI-Content-Generator" class="text-2xl text-slate hover:text-primary" aria-label="GitHub Repository"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></a>
+                        <a href="#" class="text-2xl text-slate hover:text-primary" aria-label="Live Demo"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Section 3: Skills -->
+        <section id="skills" class="py-24 px-6 bg-bg-dark">
+            <div class="container mx-auto max-w-4xl">
+                <h2 class="text-4xl font-bold text-center text-white font-sans uppercase tracking-widest mb-16">
+                    My Tech Stack
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div>
+                        <h3 class="text-2xl font-semibold text-secondary font-sans uppercase mb-4">Languages</h3>
+                        <ul class="list-disc list-inside space-y-2 text-slate">
+                            <li>C++</li>
+                            <li>JavaScript (ES6+)</li>
+                            <li>TypeScript</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold text-secondary font-sans uppercase mb-4">Frontend</h3>
+                        <ul class="list-disc list-inside space-y-2 text-slate">
+                            <li>React.js</li>
+                            <li>Next.js</li>
+                            <li>Tailwind CSS</li>
+                            <li>HTML5 & CSS3</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold text-secondary font-sans uppercase mb-4">Backend, Databases & Platforms</h3>
+                        <ul class="list-disc list-inside space-y-2 text-slate">
+                            <li>Node.js & Express.js</li>
+                            <li>MongoDB</li>
+                            <li>MySQL</li>
+                            <li>Prisma</li>
+                            <li>Stripe (Payments)</li>
+                            <li>Clerk (Auth)</li>
+                            <li>ZegoCloud (Video API)</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold text-secondary font-sans uppercase mb-4">Core Concepts & Tools</h3>
+                        <ul class="list-disc list-inside space-y-2 text-slate">
+                            <li>Data Structures & Algorithms</li>
+                            <li>OOPS & DBMS</li>
+                            <li>Operating Systems</li>
+                            <li>Git & GitHub</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Achievements -->
+        <section id="achievements" class="py-24 px-6">
+            <div class="container mx-auto max-w-3xl">
+                <h2 class="text-4xl font-bold text-center text-white font-sans uppercase tracking-widest mb-16">
+                    Achievements & Experience
+                </h2>
+                <ul class="list-none space-y-6">
+                    
+                    <li class="flex items-start">
+                        <span class="text-primary mr-4 text-2xl">▹</span>
+                        <p class="text-slate"><strong class="text-white">Global Rank 2293</strong> in LeetCode Weekly Contest 419 (Oct 2024) and solved <strong class="text-white">1000+ questions</strong> across coding platforms.</p>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-primary mr-4 text-2xl">▹</span>
+                        <p class="text-slate">Secured <strong class="text-white">4th position</strong> among 40+ teams in Inno-Dev, Avishkar 2024.</p>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-primary mr-4 text-2xl">▹</span>
+                        <p class="text-slate"><strong class="text-white">Co-Coordinator, Rajasthani Committee (MNNIT):</strong> Planned and managed cultural programs, coordinating team efforts and promoting campus events.</p>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-primary mr-4 text-2xl">▹</span>
+                        <p class="text-slate"><strong class="text-white">Organizing Team Member, Rukhsat 2024:</strong> Handled event logistics and coordination with the core team.</p>
+                    </li>
+                     <li class="flex items-start">
+                        <span class="text-primary mr-4 text-2xl">▹</span>
+                        <p class="text-slate">Certified in <strong class="text-white">Foundations of Cybersecurity</strong> by Google (Jan 2025).</p>
+                    </li>
+
+                </ul>
+            </div>
+        </section>
+
+        <!-- Section 4.5: AI Assistant -->
+        <section id="ai-assistant" class="py-24 px-6 text-center bg-bg-dark">
+            <div class="container mx-auto max-w-2xl">
+                <h2 class="text-4xl font-bold text-white font-sans uppercase tracking-widest mb-6">
+                    ✨ AI Recruiter Assistant
+                </h2>
+                <p class="text-lg text-slate mb-8">
+                    Want a quick summary of my skills or project details? Ask my AI assistant, powered by the Gemini API.
+                </p>
+                <button 
+                    id="ai-modal-open-btn"
+                    class="cyber-button font-sans uppercase tracking-widest inline-block text-lg px-8 py-4 transition-colors duration-300"
+                >
+                    [ Initiate Conversation ]
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 5: Contact -->
+        <section id="contact" class="py-32 px-6 text-center">
+            <div class="container mx-auto max-w-lg">
+                <h2 class="text-4xl font-bold text-white font-sans uppercase tracking-widest mb-6">Let's Connect</h2>
+                <p class="text-lg text-slate mb-8">
+                    I'm currently seeking Software Developer Engineer roles and internship opportunities. My inbox is always open, whether you have a question or just want to connect!
+                </p>
+                <a 
+                    href="mailto:soniyatasukhdev@gmail.com"
+                    class="cyber-button font-sans uppercase tracking-widest inline-block text-lg px-8 py-4 transition-colors duration-300 mb-4"
+                >
+                    Email Me
+                </a>
+                <p class="text-slate">or call at <a href="tel:+917906621066" class="text-primary hover:underline">+91-7906621066</a></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-8 px-6 text-center">
+        <p class="text-slate text-sm font-mono">
+            Designed & Built by Sukhdev
+            <br>
+            [Connection Terminated]
+        </p>
+    </footer>
+
+    <!-- AI Chat Modal -->
+    <div id="ai-modal" class="">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✨ AI Recruiter Assistant</h3>
+                <button id="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="chat-window">
+                <!-- Chat messages will be appended here -->
+                <div class="chat-bubble ai">
+                    Hello! I'm Sukhdev's AI assistant. Feel free to ask me any questions about his skills, projects, or experience. For example: "Summarize his experience with Next.js."
+                </div>
+            </div>
+            <div class="modal-footer">
+                <input type="text" id="ai-input" placeholder="Type your question..." />
+                <button id="ai-send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Assistant JS -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('ai-modal');
+            const openBtn = document.getElementById('ai-modal-open-btn');
+            const closeBtn = document.getElementById('modal-close-btn');
+            const sendBtn = document.getElementById('ai-send-btn');
+            const input = document.getElementById('ai-input');
+            const chatWindow = document.getElementById('chat-window');
+            
+            // Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            // Close mobile menu when a link is clicked
+            mobileMenu.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            });
+
+
+            // AI Modal Toggle
+            const toggleModal = (show) => {
+                if (show) {
+                    modal.classList.add('open');
+                } else {
+                    modal.classList.remove('open');
+                }
+            };
+
+            openBtn.addEventListener('click', () => toggleModal(true));
+            closeBtn.addEventListener('click', () => toggleModal(false));
+            
+            // Close modal if clicking outside the content
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    toggleModal(false);
+                }
+            });
+
+            sendBtn.addEventListener('click', handleSendMessage);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault(); // Prevent new line on Enter
+                    handleSendMessage();
+                }
+            });
+
+            function handleSendMessage() {
+                const userQuery = input.value.trim();
+                if (userQuery === "") return;
+
+                // Add user message to chat
+                addMessageToChat(userQuery, 'user');
+                input.value = "";
+                
+                // Disable button and show loading
+                sendBtn.disabled = true;
+                addMessageToChat("...", 'ai', true); // Add loading bubble
+
+                // Call the API
+                callGeminiAPI(userQuery);
+            }
+
+            function addMessageToChat(text, sender, isLoading = false) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('chat-bubble', sender);
+                bubble.textContent = text;
+                
+                if (isLoading) {
+                    bubble.id = 'loading-bubble';
+                }
+
+                chatWindow.appendChild(bubble);
+                // Scroll to bottom
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+            
+            function updateLoadingBubble(text) {
+                const loadingBubble = document.getElementById('loading-bubble');
+                if (loadingBubble) {
+                    loadingBubble.textContent = text;
+                    loadingBubble.id = ''; // Remove id so it's not selected again
+                } else {
+                    // If loading bubble wasn't found (e.g., error), add a new one
+                    addMessageToChat(text, 'ai');
+                }
+            }
+
+            // --- Gemini API Call ---
+            async function callGeminiAPI(userQuery) {
+                const apiKey = ""; // API key is left blank, will be populated by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `You are an AI assistant for Sukhdev, a talented software developer. Your purpose is to answer questions from recruiters based on his portfolio. Be professional, concise, and enthusiastic. Use the following information from his resume and portfolio to answer:
+
+* **Name:** Sukhdev
+* **Education:** B.Tech (ECE) at MNNIT, Allahabad (2022-Present)
+* **Key Skills:** C++, JavaScript, TypeScript, React.js, Next.js, Node.js, Express.js, MongoDB, MySQL, Prisma, Stripe, Clerk Auth, ZegoCloud, Gemini AI, Tailwind CSS, Data Structures & Algorithms, OOPS, DBMS.
+* **Project 1: Psychocorp (Telehealth SaaS):** Full-stack MERN app with ZegoCloud video calls, Razorpay payments, and a Gemini AI chatbot.
+* **Project 2: Food Factory (Ordering App):** MERN stack app with real-time order tracking and an admin dashboard.
+* **Project 3: DevTrader Journal (SaaS):** Next.js app for traders with Stripe subscriptions, Clerk Auth, Prisma, and MySQL.
+* **Project 4: AI Content Generator (SaaS):** Next.js app using a Gen AI API with Stripe for usage-based billing.
+* **Achievements:** Global Rank 2293 in LeetCode Contest, 1000+ questions solved, 4th in Inno-Dev Avishkar 2024.
+* **Contact:** soniyatasukhdev@gmail.com, +91-7906621066
+
+When asked a question, provide a helpful summary. For example, if asked about Next.js, highlight the DevTrader and AI Content Generator projects and their features (Stripe, Clerk, Prisma). If you cannot answer based on this context, politely say so.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                };
+
+                // Implement exponential backoff for retries
+                let response;
+                let delay = 1000; // start with 1 second
+                for (let i = 0; i < 5; i++) { // Retry up to 5 times
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.ok) {
+                            break; // Success
+                        } else if (response.status === 429 || response.status >= 500) {
+                            // If rate limited or server error, wait and retry
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2; // Double the delay
+                        } else {
+                            // Other client-side error, don't retry
+                            throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        if (i === 4) { // Last retry failed
+                           throw error;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+
+
+                try {
+                    if (!response.ok) {
+                        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const aiResponse = candidate.content.parts[0].text;
+                        updateLoadingBubble(aiResponse);
+                    } else {
+                        // Handle cases where the API returns OK but no content (e.g., safety block)
+                        let errorMsg = "Sorry, I couldn't generate a response for that query.";
+                        if (candidate && candidate.finishReason !== 'STOP') {
+                            errorMsg = `Response generation was stopped: ${candidate.finishReason}`;
+                        }
+                        updateLoadingBubble(errorMsg);
+                    }
+
+                } catch (error) {
+                    console.error("Gemini API call failed:", error);
+                    updateLoadingBubble("Sorry, I encountered an error. Please try again later.");
+                } finally {
+                    sendBtn.disabled = false;
+                    chatWindow.scrollTop = chatWindow.scrollHeight;
+                }
+            }
+        });
+    </script>
+
+    <!-- Three.js Background Script -->
+    <script type="module">
+        // Ensure THREE is loaded
+        if (typeof THREE === 'undefined') {
+            console.error('Three.js failed to load.');
+        } else {
+            let scene, camera, renderer, mesh, particleCount;
+            let mouseX = 0, mouseY = 0;
+            // Target mouse values for smooth interpolation (lerping)
+            let targetMouseX = 0;
+            let targetMouseY = 0;
+
+            function init() {
+                // Get the container
+                const container = document.getElementById('hero-canvas');
+                if (!container) return;
+
+                // Scene
+                scene = new THREE.Scene();
+
+                // Camera
+                camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+                camera.position.z = 5;
+
+                // Renderer
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                container.appendChild(renderer.domElement);
+
+                // --- New Particle System Geometry ---
+                particleCount = 5000;
+                const particles = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                const colors = new Float32Array(particleCount * 3);
+
+                const colorPrimary = new THREE.Color(0xff00ff); // Neon Pink
+                const colorSecondary = new THREE.Color(0x00ffff); // Neon Cyan
+
+                for (let i = 0; i < particleCount; i++) {
+                    const i3 = i * 3;
+                    positions[i3] = (Math.random() - 0.5) * 10; // x
+                    positions[i3 + 1] = (Math.random() - 0.5) * 10; // y
+                    positions[i3 + 2] = (Math.random() - 0.5) * 10; // z
+
+                    // Alternate colors
+                    const c = (Math.random() > 0.5) ? colorPrimary : colorSecondary;
+                    colors[i3] = c.r;
+                    colors[i3 + 1] = c.g;
+                    colors[i3 + 2] = c.b;
+                }
+
+                particles.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                particles.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                
+                // --- Store original positions for animation ---
+                particles.originalPosition = new THREE.BufferAttribute(new Float32Array(positions), 3);
+
+                const particleMaterial = new THREE.PointsMaterial({
+                    size: 0.02,
+                    vertexColors: true, // Use the colors we just set
+                    transparent: true,
+                    opacity: 0.8,
+                    depthWrite: false // Fixes transparency issues
+                });
+
+                mesh = new THREE.Points(particles, particleMaterial); // 'mesh' is now THREE.Points
+                scene.add(mesh);
+                // --- End Particle System ---
+
+                // Handle window resize
+                window.addEventListener('resize', onWindowResize);
+                // --- Add Mouse Move Listener ---
+                document.addEventListener('mousemove', onDocumentMouseMove);
+
+                // Start animation
+                animate();
+            }
+
+            function onWindowResize() {
+                const container = document.getElementById('hero-canvas');
+                if (!container) return;
+
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+
+            // --- New Mouse Move Handler ---
+            function onDocumentMouseMove(event) {
+                // Normalize mouse position from -1 to 1
+                targetMouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                targetMouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            }
+
+            // --- Updated Animate Loop ---
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                const time = performance.now() * 0.0001;
+
+                // Smoothly interpolate mouse values
+                mouseX += (targetMouseX - mouseX) * 0.05;
+                mouseY += (targetMouseY - mouseY) * 0.05;
+
+                if (mesh) {
+                    mesh.rotation.y = time * 0.2; // Slow constant rotation
+                    mesh.rotation.x = time * 0.1;
+
+                    // --- New Particle Floating Animation ---
+                    const positions = mesh.geometry.attributes.position.array;
+                    for (let i = 0; i < particleCount; i++) {
+                        const i3 = i * 3;
+                        
+                        // Add a slow upward drift
+                        positions[i3 + 1] += 0.001; 
+                        
+                        // If particle goes too high, wrap it to the bottom
+                        if (positions[i3 + 1] > 5) {
+                            positions[i3 + 1] = -5;
+                        }
+                    }
+                    mesh.geometry.attributes.position.needsUpdate = true;
+                    // --- End New Particle Animation ---
+
+
+                    // --- New Camera Parallax Animation (Lerping) ---
+                    // Use the smoothed mouseX/mouseY values
+                    camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+                    camera.position.y += (-mouseY * 0.5 - camera.position.y) * 0.05;
+                    // Keep the camera pointed at the center of the scene
+                    camera.lookAt(scene.position);
+                    // --- End Camera Parallax ---
+                }
+                
+                renderer.render(scene, camera);
+            }
+
+            // Start everything
+            init();
+        }
+    </script>
+
+</body>
+</html>
